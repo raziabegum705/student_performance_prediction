@@ -1,0 +1,72 @@
+{
+  "f1": 0.9924,
+  "roc_auc": 0.8723,
+  "brier": 0.0143,
+  "confusion_matrix": [
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      197
+    ]
+  ],
+  "n_train": 800,
+  "n_test": 200,
+  "pass_rate": 0.985,
+  "top_features": [
+    {
+      "feature": "num__midterm",
+      "importance": 0.239
+    },
+    {
+      "feature": "num__quiz_avg",
+      "importance": 0.1745
+    },
+    {
+      "feature": "num__prior_gpa",
+      "importance": 0.1275
+    },
+    {
+      "feature": "num__on_time_submit_pct",
+      "importance": 0.1122
+    },
+    {
+      "feature": "num__study_hours_wk",
+      "importance": 0.0956
+    },
+    {
+      "feature": "num__assign_avg",
+      "importance": 0.0688
+    },
+    {
+      "feature": "num__lms_logins_wk",
+      "importance": 0.0411
+    },
+    {
+      "feature": "num__attendance_pct",
+      "importance": 0.0358
+    },
+    {
+      "feature": "cat__school_type_Online",
+      "importance": 0.0327
+    },
+    {
+      "feature": "num__commute_min",
+      "importance": 0.0269
+    }
+  ],
+  "grade_dist": {
+    "C": 570,
+    "D": 270,
+    "B": 144,
+    "F": 15,
+    "A": 1
+  },
+  "cv_scores": {
+    "Logistic Regression": 0.9918,
+    "Random Forest": 0.9924,
+    "Gradient Boosting": 0.9912
+  }
+}

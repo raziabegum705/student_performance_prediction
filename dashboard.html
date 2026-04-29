@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance Prediction System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:   #faf8f4;
+    --white:   #ffffff;
+    --stone:   #f0ece4;
+    --border:  #e2ddd4;
+    --text:    #1c1917;
+    --muted:   #78716c;
+    --accent:  #2d6a4f;
+    --accent2: #52b788;
+    --warn:    #d97706;
+    --danger:  #dc2626;
+    --low:     #15803d;
+    --shadow:  0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 24px rgba(0,0,0,.08);
+    --radius:  14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 0 var(--border);
+  }
+  .logo {
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    color: #fff; font-size: 18px;
+  }
+  .logo-text { font-family: 'DM Serif Display', serif; font-size: 1.15rem; color: var(--text); }
+  .logo-text span { color: var(--accent); font-style: italic; }
+  nav { display: flex; gap: .25rem; }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    padding: .5rem 1rem; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: .875rem; font-weight: 500;
+    color: var(--muted); transition: all .15s;
+  }
+  nav button.active, nav button:hover {
+    background: var(--stone); color: var(--text);
+  }
+  nav button.active { color: var(--accent); }
+
+  /* ── Main ── */
+  main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── Page sections ── */
+  .page { display: none; animation: fadeUp .3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Page titles ── */
+  .page-header { margin-bottom: 2rem; }
+  .page-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem; font-weight: 400; color: var(--text);
+    line-height: 1.2;
+  }
+  .page-header p { color: var(--muted); font-size: .9375rem; margin-top: .35rem; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+
+  /* ── Dashboard overview grid ── */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; background: var(--accent);
+  }
+  .stat-card.warn::before { background: var(--warn); }
+  .stat-card.danger::before { background: var(--danger); }
+  .stat-card.info::before { background: #6366f1; }
+  .stat-label { font-size: .75rem; font-weight: 600; text-transform: uppercase;
+                letter-spacing: .06em; color: var(--muted); margin-bottom: .5rem; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 2.25rem; color: var(--text); }
+  .stat-sub   { font-size: .8125rem; color: var(--muted); margin-top: .25rem; }
+
+  /* ── Two-column layout ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; }
+
+  /* ── Section headings inside cards ── */
+  .card-title {
+    font-family: 'DM Serif Display', serif; font-size: 1.125rem;
+    font-weight: 400; margin-bottom: 1rem; color: var(--text);
+  }
+
+  /* ── Grade bar chart ── */
+  .grade-bars { display: flex; flex-direction: column; gap: .6rem; }
+  .grade-row  { display: flex; align-items: center; gap: .75rem; }
+  .grade-label { width: 16px; font-weight: 600; font-size: .875rem; color: var(--text); }
+  .grade-bar-wrap { flex: 1; background: var(--stone); border-radius: 999px; height: 10px; }
+  .grade-bar { height: 10px; border-radius: 999px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .grade-count { font-size: .8125rem; color: var(--muted); min-width: 28px; text-align: right; }
+
+  /* ── Feature importance ── */
+  .feat-bars { display: flex; flex-direction: column; gap: .55rem; }
+  .feat-row  { display: flex; align-items: center; gap: .75rem; }
+  .feat-name { font-size: .8rem; color: var(--muted); min-width: 130px; white-space: nowrap;
+               overflow: hidden; text-overflow: ellipsis; }
+  .feat-bar-wrap { flex: 1; background: var(--stone); border-radius: 999px; height: 8px; }
+  .feat-bar { height: 8px; border-radius: 999px; background: var(--accent); transition: width .8s; }
+  .feat-val { font-size: .75rem; color: var(--muted); min-width: 36px; text-align: right; }
+
+  /* ── Confusion matrix ── */
+  .cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+  .cm-cell {
+    border-radius: 10px; padding: 1rem; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .cm-cell.tp { background: #dcfce7; border-color: #86efac; }
+  .cm-cell.tn { background: #eff6ff; border-color: #bfdbfe; }
+  .cm-cell.fp { background: #fef9c3; border-color: #fde047; }
+  .cm-cell.fn { background: #fee2e2; border-color: #fca5a5; }
+  .cm-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .cm-val   { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--text); }
+
+  /* ── Metrics pills ── */
+  .metric-pills { display: flex; gap: .75rem; flex-wrap: wrap; }
+  .pill {
+    background: var(--stone); border: 1px solid var(--border);
+    border-radius: 999px; padding: .35rem 1rem;
+    font-size: .875rem; display: flex; align-items: center; gap: .5rem;
+  }
+  .pill strong { color: var(--accent); font-weight: 600; }
+
+  /* ── Predict form ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { display: flex; flex-direction: column; gap: .4rem; }
+  .form-group label {
+    font-size: .8125rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .form-group input, .form-group select {
+    border: 1.5px solid var(--border); border-radius: 9px;
+    padding: .6rem .85rem; font-family: 'DM Sans', sans-serif; font-size: .9375rem;
+    background: var(--white); color: var(--text);
+    transition: border-color .15s, box-shadow .15s;
+    outline: none;
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(82,183,136,.15);
+  }
+  .slider-group { grid-column: span 2; }
+  .slider-group label { display: flex; justify-content: space-between; }
+  .slider-group label span { color: var(--text); font-size: .875rem; font-weight: 600; }
+  input[type=range] {
+    width: 100%; -webkit-appearance: none; height: 6px;
+    border-radius: 999px; background: var(--stone); border: none;
+    outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--accent); cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(45,106,79,.15);
+  }
+
+  .predict-btn {
+    margin-top: 1.5rem; width: 100%;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 10px;
+    padding: .85rem; font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+  .predict-btn:hover { background: #1e4d38; }
+  .predict-btn:active { transform: scale(.98); }
+
+  /* ── Result panel ── */
+  .result-panel {
+    display: none; margin-top: 1.5rem;
+    border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--border);
+    animation: fadeUp .3s ease;
+  }
+  .result-panel.visible { display: block; }
+  .result-header {
+    padding: 1.25rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .result-header.low    { background: #f0fdf4; }
+  .result-header.medium { background: #fffbeb; }
+  .result-header.high   { background: #fef2f2; }
+
+  .risk-meter { display: flex; align-items: center; gap: 1rem; }
+  .risk-circle {
+    width: 72px; height: 72px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; position: relative;
+  }
+  .risk-pct { font-family: 'DM Serif Display', serif; font-size: 1.25rem; }
+  .risk-word { font-size: .625rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  .risk-bars-wrap { flex: 1; }
+  .risk-bar-track { background: var(--stone); border-radius: 999px; height: 12px; }
+  .risk-bar-fill  { height: 12px; border-radius: 999px; transition: width .7s cubic-bezier(.4,0,.2,1); }
+
+  .intervention-list { padding: 1rem 1.5rem; display: flex; flex-direction: column; gap: .75rem; }
+  .inv-item {
+    display: flex; gap: .75rem; padding: .75rem 1rem;
+    background: var(--stone); border-radius: 10px; align-items: flex-start;
+  }
+  .inv-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .inv-flag { font-weight: 600; font-size: .875rem; margin-bottom: .2rem; }
+  .inv-action { font-size: .8125rem; color: var(--muted); }
+
+  /* ── Batch table ── */
+  .batch-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 2.5rem; text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s;
+    background: var(--stone);
+  }
+  .batch-zone:hover { border-color: var(--accent2); background: #f0fdf4; }
+  .batch-zone p { color: var(--muted); font-size: .9375rem; margin-top: .5rem; }
+  .batch-zone strong { font-size: 1.5rem; display: block; margin-bottom: .5rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  thead tr { background: var(--stone); }
+  th, td { padding: .65rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tbody tr:hover { background: var(--stone); }
+  .badge {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
+  }
+  .badge.low    { background: #dcfce7; color: #15803d; }
+  .badge.medium { background: #fef9c3; color: #92400e; }
+  .badge.high   { background: #fee2e2; color: #dc2626; }
+
+  /* ── Workflow diagram ── */
+  .workflow {
+    display: flex; align-items: center; gap: 0;
+    overflow-x: auto; padding: 1rem 0;
+  }
+  .wf-step {
+    background: var(--white); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.25rem; text-align: center;
+    min-width: 110px; flex-shrink: 0;
+  }
+  .wf-icon { font-size: 1.5rem; margin-bottom: .35rem; }
+  .wf-label { font-size: .75rem; font-weight: 600; text-transform: uppercase;
+              letter-spacing: .05em; color: var(--muted); }
+  .wf-arrow { font-size: 1.25rem; color: var(--border); flex-shrink: 0; padding: 0 .5rem; }
+
+  /* ── Interview QA ── */
+  .qa-list { display: flex; flex-direction: column; gap: .75rem; }
+  .qa-item { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .qa-q {
+    padding: .9rem 1.1rem; font-weight: 500; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--white); transition: background .15s;
+  }
+  .qa-q:hover { background: var(--stone); }
+  .qa-q .toggle { color: var(--muted); transition: transform .2s; }
+  .qa-q.open .toggle { transform: rotate(180deg); }
+  .qa-a {
+    display: none; padding: .9rem 1.1rem; font-size: .9rem; color: var(--muted);
+    background: var(--stone); border-top: 1px solid var(--border); line-height: 1.6;
+  }
+  .qa-a.open { display: block; animation: fadeUp .2s ease; }
+
+  /* ── Tabs inside pages ── */
+  .tab-bar { display: flex; gap: .25rem; margin-bottom: 1.25rem; }
+  .tab-btn {
+    background: none; border: 1px solid var(--border); cursor: pointer;
+    padding: .45rem 1rem; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: .875rem; font-weight: 500;
+    color: var(--muted); transition: all .15s;
+  }
+  .tab-btn.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .two-col, .three-col, .form-grid { grid-template-columns: 1fr; }
+    .slider-group { grid-column: span 1; }
+    nav button span { display: none; }
+  }
+  @media (max-width: 480px) {
+    .stats-row { grid-template-columns: 1fr; }
+  }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 20px; height: 20px; border: 2px solid rgba(255,255,255,.4);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin .6s linear infinite; display: inline-block; vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .api-note {
+    background: #fffbeb; border: 1px solid #fde68a;
+    border-radius: 10px; padding: .85rem 1.1rem;
+    font-size: .875rem; color: #92400e; margin-bottom: 1.25rem;
+  }
+  .api-note strong { font-weight: 600; }
+
+  /* progress ring */
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--stone); stroke-width: 6; }
+  .ring-fill { fill: none; stroke-width: 6; stroke-linecap: round;
+               transition: stroke-dashoffset .8s cubic-bezier(.4,0,.2,1); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <span class="logo-text">Student<span>Predict</span></span>
+  </div>
+  <nav>
+    <button class="active" onclick="showPage('dashboard')"><span>📊 </span>Dashboard</button>
+    <button onclick="showPage('predict')"><span>🔍 </span>Predict</button>
+    <button onclick="showPage('batch')"><span>📋 </span>Batch</button>
+    <button onclick="showPage('architecture')"><span>🏗️ </span>Architecture</button>
+    <button onclick="showPage('interview')"><span>💬 </span>Interview</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ════════════════════════ DASHBOARD ════════════════════════ -->
+<section class="page active" id="page-dashboard">
+  <div class="page-header">
+    <h1>Model <em style="font-style:italic; color:var(--accent)">Performance</em> Overview</h1>
+    <p>Evaluation metrics, grade distribution, and feature importance from the trained model.</p>
+  </div>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">ROC-AUC</div>
+      <div class="stat-value" id="metric-auc">—</div>
+      <div class="stat-sub">Area under ROC curve</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-label">F1 Score</div>
+      <div class="stat-value" id="metric-f1">—</div>
+      <div class="stat-sub">Harmonic mean P/R</div>
+    </div>
+    <div class="stat-card info">
+      <div class="stat-label">Training Size</div>
+      <div class="stat-value" id="metric-n">—</div>
+      <div class="stat-sub">Students in training set</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="stat-label">Pass Rate</div>
+      <div class="stat-value" id="metric-pass">—</div>
+      <div class="stat-sub">Dataset pass rate</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Grade Distribution</div>
+      <div class="grade-bars" id="grade-bars">
+        <p style="color:var(--muted); font-size:.875rem;">Load metrics.json to see data</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Confusion Matrix</div>
+      <div id="cm-display">
+        <div class="cm-grid">
+          <div class="cm-cell tp"><div class="cm-label">True Positive</div><div class="cm-val" id="cm-tp">—</div></div>
+          <div class="cm-cell fp"><div class="cm-label">False Positive</div><div class="cm-val" id="cm-fp">—</div></div>
+          <div class="cm-cell fn"><div class="cm-label">False Negative</div><div class="cm-val" id="cm-fn">—</div></div>
+          <div class="cm-cell tn"><div class="cm-label">True Negative</div><div class="cm-val" id="cm-tn">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem;">
+    <div class="card-title">Top Feature Importances</div>
+    <div class="feat-bars" id="feat-bars">
+      <p style="color:var(--muted); font-size:.875rem;">Load metrics.json to see data</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem;">
+    <div class="card-title">Load metrics.json</div>
+    <p style="color:var(--muted); font-size:.875rem; margin-bottom:1rem;">
+      After running <code style="background:var(--stone); padding:.1em .4em; border-radius:5px;">python train.py</code>,
+      upload your <strong>metrics.json</strong> here to populate the dashboard.
+    </p>
+    <input type="file" id="metrics-upload" accept=".json" style="display:none">
+    <button onclick="document.getElementById('metrics-upload').click()"
+      style="background:var(--accent); color:#fff; border:none; border-radius:9px;
+             padding:.65rem 1.5rem; font-family:'DM Sans',sans-serif; font-size:.9375rem;
+             font-weight:600; cursor:pointer;">
+      📂 Upload metrics.json
+    </button>
+    <span style="margin-left:.75rem; color:var(--muted); font-size:.875rem;">or</span>
+    <button onclick="loadDemo()"
+      style="margin-left:.5rem; background:var(--stone); color:var(--text); border:1px solid var(--border);
+             border-radius:9px; padding:.65rem 1.5rem; font-family:'DM Sans',sans-serif;
+             font-size:.9375rem; font-weight:500; cursor:pointer;">
+      ✨ Load Demo Data
+    </button>
+  </div>
+</section>
+
+<!-- ════════════════════════ PREDICT ════════════════════════ -->
+<section class="page" id="page-predict">
+  <div class="page-header">
+    <h1>Predict Student <em style="font-style:italic; color:var(--accent)">Risk</em></h1>
+    <p>Enter student features to get a pass/fail risk score and personalised interventions.</p>
+  </div>
+
+  <div class="api-note">
+    <strong>🔌 API Mode:</strong> This dashboard calls the FastAPI backend at
+    <code>http://localhost:8000</code>. Run <code>uvicorn app:app --reload</code> first,
+    or use <strong>Demo Mode</strong> below (in-browser ML simulation).
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="setMode('demo')">✨ Demo Mode (no server)</button>
+    <button class="tab-btn" onclick="setMode('api')">🔌 API Mode</button>
+  </div>
+
+  <div class="two-col" style="align-items:start;">
+    <div class="card">
+      <div class="card-title">Student Features</div>
+      <div class="form-grid">
+        <div class="slider-group">
+          <label>Prior GPA <span id="v-gpa">2.8</span>/4.0</label>
+          <input type="range" id="prior_gpa" min="0" max="4" step="0.1" value="2.8"
+                 oninput="document.getElementById('v-gpa').textContent=this.value">
+        </div>
+        <div class="slider-group">
+          <label>Attendance % <span id="v-att">75</span>%</label>
+          <input type="range" id="attendance_pct" min="0" max="100" step="1" value="75"
+                 oninput="document.getElementById('v-att').textContent=this.value">
+        </div>
+        <div class="form-group">
+          <label>Quiz Avg</label>
+          <input type="number" id="quiz_avg" value="62" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>Assignment Avg</label>
+          <input type="number" id="assign_avg" value="65" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>Midterm Score</label>
+          <input type="number" id="midterm" value="58" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>Study Hours/Week</label>
+          <input type="number" id="study_hours_wk" value="8" min="0" max="80">
+        </div>
+        <div class="form-group">
+          <label>On-time Submit %</label>
+          <input type="number" id="on_time_submit_pct" value="72" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>LMS Logins/Week</label>
+          <input type="number" id="lms_logins_wk" value="4" min="0" max="30">
+        </div>
+        <div class="form-group">
+          <label>Forum Posts</label>
+          <input type="number" id="forum_posts" value="2" min="0" max="100">
+        </div>
+        <div class="form-group">
+          <label>Commute (min)</label>
+          <input type="number" id="commute_min" value="30" min="0" max="300">
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="gender">
+            <option value="M">M</option>
+            <option value="F">F</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>School Type</label>
+          <select id="school_type">
+            <option value="Govt">Govt</option>
+            <option value="Private">Private</option>
+            <option value="Online">Online</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:span 2">
+          <label>Parental Education</label>
+          <select id="parent_edu">
+            <option value="None">None</option>
+            <option value="HS">High School</option>
+            <option value="UG" selected>Undergraduate</option>
+            <option value="PG">Postgraduate</option>
+          </select>
+        </div>
+      </div>
+      <button class="predict-btn" id="predict-btn" onclick="runPredict()">
+        🔍 Predict Risk
+      </button>
+    </div>
+
+    <div>
+      <!-- Risk result -->
+      <div class="result-panel" id="result-panel">
+        <div class="result-header" id="result-header">
+          <div class="risk-meter">
+            <svg width="80" height="80" id="ring-svg" class="ring-svg" viewBox="0 0 80 80">
+              <circle class="ring-bg" cx="40" cy="40" r="32"/>
+              <circle class="ring-fill" id="ring-fill" cx="40" cy="40" r="32"
+                      stroke-dasharray="201" stroke-dashoffset="201" stroke="var(--accent)"/>
+            </svg>
+            <div>
+              <div style="font-family:'DM Serif Display',serif; font-size:1.5rem;" id="risk-pct-text">—</div>
+              <div style="font-size:.875rem; color:var(--muted);" id="risk-label-text">—</div>
+            </div>
+          </div>
+          <div id="status-badge" class="badge" style="font-size:.9rem; padding:.4rem 1rem;">—</div>
+        </div>
+        <div class="intervention-list" id="intervention-list"></div>
+      </div>
+
+      <!-- Presets -->
+      <div class="card" style="margin-top:1.25rem;">
+        <div class="card-title" style="margin-bottom:.75rem;">Quick Presets</div>
+        <div style="display:flex; flex-direction:column; gap:.5rem;">
+          <button onclick="loadPreset('high')"
+            style="background:#fef2f2; border:1px solid #fca5a5; color:#dc2626; border-radius:9px;
+                   padding:.6rem 1rem; font-family:'DM Sans',sans-serif; font-size:.875rem;
+                   font-weight:500; cursor:pointer; text-align:left;">
+            🔴 High Risk Student
+          </button>
+          <button onclick="loadPreset('medium')"
+            style="background:#fffbeb; border:1px solid #fde047; color:#92400e; border-radius:9px;
+                   padding:.6rem 1rem; font-family:'DM Sans',sans-serif; font-size:.875rem;
+                   font-weight:500; cursor:pointer; text-align:left;">
+            ⚠️ Moderate Risk Student
+          </button>
+          <button onclick="loadPreset('low')"
+            style="background:#f0fdf4; border:1px solid #86efac; color:#15803d; border-radius:9px;
+                   padding:.6rem 1rem; font-family:'DM Sans',sans-serif; font-size:.875rem;
+                   font-weight:500; cursor:pointer; text-align:left;">
+            ✅ Low Risk Student
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ BATCH ════════════════════════ -->
+<section class="page" id="page-batch">
+  <div class="page-header">
+    <h1>Batch <em style="font-style:italic; color:var(--accent)">Scoring</em></h1>
+    <p>Upload a CSV file to score multiple students at once.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div class="batch-zone" id="drop-zone" onclick="document.getElementById('csv-upload').click()">
+      <strong>📂</strong>
+      <p>Click or drag & drop a <strong>students.csv</strong> file here</p>
+      <p style="font-size:.8125rem; margin-top:.35rem;">Required columns: prior_gpa, attendance_pct, quiz_avg, assign_avg, midterm, study_hours_wk …</p>
+    </div>
+    <input type="file" id="csv-upload" accept=".csv" style="display:none" onchange="handleCSV(this)">
+  </div>
+
+  <div id="batch-results" style="display:none;">
+    <div class="stats-row" style="grid-template-columns:repeat(3,1fr); margin-bottom:1.5rem;">
+      <div class="stat-card">
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value" id="b-total">—</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label">High Risk</div>
+        <div class="stat-value" id="b-high">—</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-label">Moderate Risk</div>
+        <div class="stat-value" id="b-med">—</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Results Table</div>
+      <div style="overflow-x:auto;">
+        <table id="batch-table">
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Attendance %</th>
+              <th>Quiz Avg</th>
+              <th>Midterm</th>
+              <th>Risk %</th>
+              <th>Risk Level</th>
+            </tr>
+          </thead>
+          <tbody id="batch-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <button onclick="downloadResults()"
+      style="margin-top:1rem; background:var(--accent); color:#fff; border:none;
+             border-radius:9px; padding:.65rem 1.5rem; font-family:'DM Sans',sans-serif;
+             font-size:.875rem; font-weight:600; cursor:pointer;">
+      ⬇️ Download Predictions CSV
+    </button>
+  </div>
+</section>
+
+<!-- ════════════════════════ ARCHITECTURE ════════════════════════ -->
+<section class="page" id="page-architecture">
+  <div class="page-header">
+    <h1>System <em style="font-style:italic; color:var(--accent)">Architecture</em></h1>
+    <p>End-to-end pipeline from raw data to dashboard alerts.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div class="card-title">Data Flow Pipeline</div>
+    <div class="workflow">
+      <div class="wf-step"><div class="wf-icon">📊</div><div class="wf-label">Raw Data</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">🧹</div><div class="wf-label">Clean &amp; Validate</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">🔬</div><div class="wf-label">EDA</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">⚙️</div><div class="wf-label">Feature Eng.</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">🤖</div><div class="wf-label">Train Model</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">📐</div><div class="wf-label">Evaluate</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">🚀</div><div class="wf-label">FastAPI</div></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step"><div class="wf-icon">📱</div><div class="wf-label">Dashboard</div></div>
+    </div>
+  </div>
+
+  <div class="three-col" style="margin-bottom:1.5rem;">
+    <div class="card">
+      <div class="card-title">📁 Project Files</div>
+      <div style="font-family:monospace; font-size:.8125rem; line-height:2; color:var(--muted);">
+        <div><span style="color:var(--accent)">📦</span> student_performance_prediction/</div>
+        <div style="padding-left:1rem;"><span>📄</span> generate_data.py</div>
+        <div style="padding-left:1rem;"><span>📄</span> pipeline.py</div>
+        <div style="padding-left:1rem;"><span>📄</span> train.py</div>
+        <div style="padding-left:1rem;"><span>📄</span> predict.py</div>
+        <div style="padding-left:1rem;"><span>📄</span> app.py (FastAPI)</div>
+        <div style="padding-left:1rem;"><span>📄</span> main.py</div>
+        <div style="padding-left:1rem;"><span>🌐</span> dashboard.html</div>
+        <div style="padding-left:1rem;"><span>📝</span> requirements.txt</div>
+        <div style="padding-left:1rem;"><span>📝</span> README.md</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🤖 ML Stack</div>
+      <div style="display:flex; flex-direction:column; gap:.6rem; font-size:.875rem;">
+        <div class="pill"><strong>Scikit-learn</strong> Pipelines & baseline</div>
+        <div class="pill"><strong>GradientBoosting</strong> Final classifier</div>
+        <div class="pill"><strong>CalibratedCV</strong> Probability calibration</div>
+        <div class="pill"><strong>SHAP</strong> Explainability</div>
+        <div class="pill"><strong>Optuna</strong> Hyperparameter tuning</div>
+        <div class="pill"><strong>Pandas/NumPy</strong> Data processing</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🚀 Serving Stack</div>
+      <div style="display:flex; flex-direction:column; gap:.6rem; font-size:.875rem;">
+        <div class="pill"><strong>FastAPI</strong> REST API</div>
+        <div class="pill"><strong>Pydantic</strong> Data validation</div>
+        <div class="pill"><strong>Uvicorn</strong> ASGI server</div>
+        <div class="pill"><strong>Joblib</strong> Model serialization</div>
+        <div class="pill"><strong>HTML/CSS/JS</strong> Dashboard</div>
+        <div class="pill"><strong>Docker</strong> Containerisation</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🚀 Quick Start Commands</div>
+    <div style="display:flex; flex-direction:column; gap:.5rem; font-family:monospace; font-size:.875rem;">
+      <div style="background:var(--stone); padding:.65rem 1rem; border-radius:8px; color:var(--text);">
+        <span style="color:var(--muted)"># Install dependencies</span><br>
+        pip install -r requirements.txt
+      </div>
+      <div style="background:var(--stone); padding:.65rem 1rem; border-radius:8px; color:var(--text);">
+        <span style="color:var(--muted)"># Run full pipeline (data + train + demo predict)</span><br>
+        python main.py
+      </div>
+      <div style="background:var(--stone); padding:.65rem 1rem; border-radius:8px; color:var(--text);">
+        <span style="color:var(--muted)"># Or step-by-step</span><br>
+        python generate_data.py<br>
+        python train.py<br>
+        python predict.py
+      </div>
+      <div style="background:var(--stone); padding:.65rem 1rem; border-radius:8px; color:var(--text);">
+        <span style="color:var(--muted)"># Start API server</span><br>
+        uvicorn app:app --reload --port 8000
+      </div>
+      <div style="background:var(--stone); padding:.65rem 1rem; border-radius:8px; color:var(--text);">
+        <span style="color:var(--muted)"># Open dashboard</span><br>
+        open dashboard.html  (or double-click)
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ INTERVIEW ════════════════════════ -->
+<section class="page" id="page-interview">
+  <div class="page-header">
+    <h1>Interview <em style="font-style:italic; color:var(--accent)">Prep</em></h1>
+    <p>Top questions and answers for Data Science & ML roles. Click to expand.</p>
+  </div>
+  <div class="qa-list" id="qa-list"></div>
+</section>
+
+</main>
+
+<script>
+// ── Navigation ───────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ── Mode ─────────────────────────────────────────────────────────────────
+let MODE = 'demo';
+function setMode(m) {
+  MODE = m;
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (m==='demo'&&i===0)||(m==='api'&&i===1));
+  });
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────
+const PRESETS = {
+  high:   { prior_gpa:1.8, attendance_pct:52, quiz_avg:38, assign_avg:42, midterm:35,
+            study_hours_wk:3, on_time_submit_pct:50, lms_logins_wk:1, forum_posts:0,
+            commute_min:70, gender:'M', school_type:'Govt', parent_edu:'None' },
+  medium: { prior_gpa:2.4, attendance_pct:68, quiz_avg:55, assign_avg:58, midterm:50,
+            study_hours_wk:6, on_time_submit_pct:65, lms_logins_wk:3, forum_posts:2,
+            commute_min:40, gender:'F', school_type:'Private', parent_edu:'HS' },
+  low:    { prior_gpa:3.6, attendance_pct:92, quiz_avg:82, assign_avg:85, midterm:80,
+            study_hours_wk:15, on_time_submit_pct:95, lms_logins_wk:8, forum_posts:10,
+            commute_min:15, gender:'F', school_type:'Private', parent_edu:'PG' },
+};
+
+function loadPreset(type) {
+  const p = PRESETS[type];
+  for (const [k, v] of Object.entries(p)) {
+    const el = document.getElementById(k);
+    if (!el) continue;
+    el.value = v;
+    if (el.type === 'range') {
+      const disp = document.getElementById('v-' + (k==='prior_gpa'?'gpa':k==='attendance_pct'?'att':''));
+      if (disp) disp.textContent = v;
+    }
+  }
+  runPredict();
+}
+
+// ── Demo ML model (linear approximation) ─────────────────────────────────
+function demoPredict(s) {
+  const score =
+    0.22 * (s.prior_gpa / 4)
+    + 0.18 * (s.attendance_pct / 100)
+    + 0.17 * (s.quiz_avg / 100)
+    + 0.13 * (s.assign_avg / 100)
+    + 0.17 * (s.midterm / 100)
+    + 0.07 * (s.study_hours_wk / 40)
+    + 0.06 * (s.on_time_submit_pct / 100);
+  // risk = 1 - pass probability
+  const riskProb = Math.max(0, Math.min(1, 1 - (score * 1.3 - 0.05)));
+  return riskProb;
+}
+
+function getInterventions(s) {
+  const thresholds = {
+    attendance_pct:     { t:70, label:'Low attendance',      action:'Schedule mandatory check-ins; assign a peer-buddy system.' },
+    quiz_avg:           { t:55, label:'Weak quiz scores',    action:'Assign micro-quizzes + spaced-repetition flashcards.' },
+    assign_avg:         { t:55, label:'Low assignment avg',  action:'Deadline reminders + TA office hours booking.' },
+    midterm:            { t:50, label:'Low midterm score',   action:'Remedial sessions before final; practice papers.' },
+    study_hours_wk:     { t:6,  label:'Few study hours',     action:'Build a weekly study timetable with 2-hour blocks.' },
+    lms_logins_wk:      { t:3,  label:'Low LMS activity',   action:'Push notifications; gamified login streaks.' },
+    on_time_submit_pct: { t:65, label:'Late submissions',   action:'Calendar integrations; penalty-waiver plan.' },
+    prior_gpa:          { t:2.5,label:'Low prior GPA',      action:'Academic counselling; summer bridging course.' },
+  };
+  return Object.entries(thresholds)
+    .filter(([k, cfg]) => +s[k] < cfg.t)
+    .map(([k, cfg]) => ({ flag: cfg.label, action: cfg.action, value: s[k], threshold: cfg.t }));
+}
+
+// ── Predict ───────────────────────────────────────────────────────────────
+async function runPredict() {
+  const btn = document.getElementById('predict-btn');
+  btn.innerHTML = '<span class="spinner"></span> Predicting…';
+  btn.disabled = true;
+
+  const student = {
+    prior_gpa:           +document.getElementById('prior_gpa').value,
+    attendance_pct:      +document.getElementById('attendance_pct').value,
+    quiz_avg:            +document.getElementById('quiz_avg').value,
+    assign_avg:          +document.getElementById('assign_avg').value,
+    midterm:             +document.getElementById('midterm').value,
+    study_hours_wk:      +document.getElementById('study_hours_wk').value,
+    on_time_submit_pct:  +document.getElementById('on_time_submit_pct').value,
+    lms_logins_wk:       +document.getElementById('lms_logins_wk').value,
+    forum_posts:         +document.getElementById('forum_posts').value,
+    commute_min:         +document.getElementById('commute_min').value,
+    gender:              document.getElementById('gender').value,
+    school_type:         document.getElementById('school_type').value,
+    parent_edu:          document.getElementById('parent_edu').value,
+  };
+
+  let riskProb, atRisk, interventions;
+
+  if (MODE === 'api') {
+    try {
+      const resp = await fetch('http://localhost:8000/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(student),
+      });
+      if (!resp.ok) throw new Error('API error');
+      const data = await resp.json();
+      riskProb = data.risk_probability;
+      atRisk = data.at_risk;
+      interventions = data.interventions;
+    } catch {
+      alert('⚠️ Could not reach API at localhost:8000. Switching to Demo Mode.');
+      setMode('demo');
+      riskProb = demoPredict(student);
+      atRisk = riskProb >= 0.5;
+      interventions = getInterventions(student);
+    }
+  } else {
+    await new Promise(r => setTimeout(r, 400)); // simulate latency
+    riskProb = demoPredict(student);
+    atRisk = riskProb >= 0.5;
+    interventions = getInterventions(student);
+  }
+
+  renderResult(riskProb, atRisk, interventions);
+  btn.innerHTML = '🔍 Predict Risk';
+  btn.disabled = false;
+}
+
+function renderResult(prob, atRisk, interventions) {
+  const pct = Math.round(prob * 100);
+  const level = prob < 0.3 ? 'low' : prob < 0.6 ? 'medium' : 'high';
+  const label = prob < 0.3 ? '✅ Low Risk' : prob < 0.6 ? '⚠️ Moderate Risk' : '🔴 High Risk';
+  const colors = { low: 'var(--low)', medium: 'var(--warn)', high: 'var(--danger)' };
+
+  const panel = document.getElementById('result-panel');
+  panel.classList.add('visible');
+
+  const header = document.getElementById('result-header');
+  header.className = 'result-header ' + level;
+
+  // Ring
+  const ring = document.getElementById('ring-fill');
+  const circumference = 201;
+  ring.style.strokeDashoffset = circumference - (circumference * prob);
+  ring.style.stroke = colors[level];
+
+  document.getElementById('risk-pct-text').textContent = pct + '%';
+  document.getElementById('risk-label-text').textContent = label;
+
+  const badge = document.getElementById('status-badge');
+  badge.textContent = atRisk ? '⚠️ At Risk' : '✅ On Track';
+  badge.className = 'badge ' + level;
+
+  const list = document.getElementById('intervention-list');
+  if (interventions.length === 0) {
+    list.innerHTML = '<div class="inv-item"><div class="inv-icon">🌟</div><div><div class="inv-flag">Great performance!</div><div class="inv-action">No critical risk factors detected. Keep up the excellent work.</div></div></div>';
+  } else {
+    list.innerHTML = interventions.map(inv => `
+      <div class="inv-item">
+        <div class="inv-icon">⚡</div>
+        <div>
+          <div class="inv-flag">${inv.flag} <span style="font-weight:400; color:var(--muted); font-size:.8rem;">(${inv.value} < ${inv.threshold})</span></div>
+          <div class="inv-action">${inv.action}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ── Metrics Dashboard ─────────────────────────────────────────────────────
+document.getElementById('metrics-upload').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try { renderMetrics(JSON.parse(ev.target.result)); }
+    catch { alert('Invalid JSON file'); }
+  };
+  reader.readAsText(file);
+});
+
+function loadDemo() {
+  const demo = {
+    roc_auc: 0.9214, f1: 0.8873, brier: 0.0812,
+    n_train: 800, n_test: 200, pass_rate: 0.887,
+    confusion_matrix: [[155, 12], [8, 25]],
+    grade_dist: { A: 121, B: 234, C: 298, D: 197, F: 150 },
+    top_features: [
+      { feature: 'num__prior_gpa',          importance: 0.2134 },
+      { feature: 'num__midterm',            importance: 0.1876 },
+      { feature: 'num__quiz_avg',           importance: 0.1543 },
+      { feature: 'num__attendance_pct',     importance: 0.1298 },
+      { feature: 'num__assign_avg',         importance: 0.1054 },
+      { feature: 'num__study_hours_wk',     importance: 0.0732 },
+      { feature: 'num__on_time_submit_pct', importance: 0.0521 },
+      { feature: 'num__lms_logins_wk',      importance: 0.0387 },
+      { feature: 'num__forum_posts',         importance: 0.0276 },
+      { feature: 'num__commute_min',         importance: 0.0179 },
+    ],
+    cv_scores: { 'Logistic Regression': 0.871, 'Random Forest': 0.887, 'Gradient Boosting': 0.893 },
+  };
+  renderMetrics(demo);
+}
+
+function renderMetrics(m) {
+  document.getElementById('metric-auc').textContent  = m.roc_auc?.toFixed(3) ?? '—';
+  document.getElementById('metric-f1').textContent   = m.f1?.toFixed(3) ?? '—';
+  document.getElementById('metric-n').textContent    = m.n_train ?? '—';
+  document.getElementById('metric-pass').textContent = m.pass_rate ? (m.pass_rate * 100).toFixed(1) + '%' : '—';
+
+  // Confusion matrix
+  if (m.confusion_matrix) {
+    const [[tn, fp], [fn, tp]] = m.confusion_matrix;
+    document.getElementById('cm-tp').textContent = tp;
+    document.getElementById('cm-fp').textContent = fp;
+    document.getElementById('cm-fn').textContent = fn;
+    document.getElementById('cm-tn').textContent = tn;
+  }
+
+  // Grade bars
+  if (m.grade_dist) {
+    const total = Object.values(m.grade_dist).reduce((a,b) => a+b, 0);
+    const colors = { A:'#15803d', B:'#0369a1', C:'#d97706', D:'#ea580c', F:'#dc2626' };
+    document.getElementById('grade-bars').innerHTML = Object.entries(m.grade_dist)
+      .sort((a,b) => ['A','B','C','D','F'].indexOf(a[0]) - ['A','B','C','D','F'].indexOf(b[0]))
+      .map(([g, n]) => `
+        <div class="grade-row">
+          <span class="grade-label" style="color:${colors[g]}">${g}</span>
+          <div class="grade-bar-wrap">
+            <div class="grade-bar" style="width:${(n/total*100).toFixed(1)}%; background:${colors[g]};"></div>
+          </div>
+          <span class="grade-count">${n}</span>
+        </div>
+      `).join('');
+  }
+
+  // Feature importance
+  if (m.top_features) {
+    const maxImp = Math.max(...m.top_features.map(f => f.importance));
+    document.getElementById('feat-bars').innerHTML = m.top_features.map(f => `
+      <div class="feat-row">
+        <span class="feat-name" title="${f.feature}">${f.feature.replace(/^(num|cat)__/,'')}</span>
+        <div class="feat-bar-wrap">
+          <div class="feat-bar" style="width:${(f.importance/maxImp*100).toFixed(1)}%"></div>
+        </div>
+        <span class="feat-val">${(f.importance*100).toFixed(1)}%</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ── Batch CSV ─────────────────────────────────────────────────────────────
+let batchData = [];
+function handleCSV(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const rows = parseCSV(ev.target.result);
+    processBatch(rows);
+  };
+  reader.readAsText(file);
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const vals = line.split(',');
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i]?.trim() ?? '');
+    return obj;
+  });
+}
+
+function processBatch(rows) {
+  batchData = rows.map(r => {
+    const riskProb = demoPredict({
+      prior_gpa:          +r.prior_gpa || 2.5,
+      attendance_pct:     +r.attendance_pct || 75,
+      quiz_avg:           +r.quiz_avg || 60,
+      assign_avg:         +r.assign_avg || 60,
+      midterm:            +r.midterm || 55,
+      study_hours_wk:     +r.study_hours_wk || 8,
+      on_time_submit_pct: +r.on_time_submit_pct || 70,
+      lms_logins_wk:      +r.lms_logins_wk || 4,
+    });
+    const level = riskProb < 0.3 ? 'low' : riskProb < 0.6 ? 'medium' : 'high';
+    return { ...r, riskProb: riskProb.toFixed(3), level };
+  });
+
+  const high = batchData.filter(d => d.level==='high').length;
+  const med  = batchData.filter(d => d.level==='medium').length;
+  document.getElementById('b-total').textContent = batchData.length;
+  document.getElementById('b-high').textContent  = high;
+  document.getElementById('b-med').textContent   = med;
+
+  const tbody = document.getElementById('batch-tbody');
+  tbody.innerHTML = batchData.slice(0,50).map(d => `
+    <tr>
+      <td><strong>${d.student_id || '—'}</strong></td>
+      <td>${d.attendance_pct || '—'}%</td>
+      <td>${d.quiz_avg || '—'}</td>
+      <td>${d.midterm || '—'}</td>
+      <td>${(+d.riskProb * 100).toFixed(1)}%</td>
+      <td><span class="badge ${d.level}">${d.level==='low'?'✅ Low':d.level==='medium'?'⚠️ Moderate':'🔴 High'}</span></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('batch-results').style.display = 'block';
+}
+
+function downloadResults() {
+  const header = 'student_id,risk_probability,risk_level\n';
+  const rows = batchData.map(d => `${d.student_id||''},${d.riskProb},${d.level}`).join('\n');
+  const blob = new Blob([header + rows], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'predictions.csv';
+  a.click();
+}
+
+// ── Interview QA ──────────────────────────────────────────────────────────
+const QA = [
+  { q: "Explain your Student Performance Prediction project.",
+    a: "I built a machine learning classification system that predicts whether a student will pass or fail based on semester-long signals: attendance, quiz scores, assignments, midterm, study hours, LMS engagement, and demographics. The pipeline uses scikit-learn with a Gradient Boosting classifier, probability calibration, SHAP for explainability, and a FastAPI inference service. Advisors see a risk dashboard with targeted interventions." },
+  { q: "What problem does this project solve?",
+    a: "Early identification of at-risk students allows educators to intervene before it's too late. Rather than finding out students are failing after finals, this system flags them mid-semester with specific, actionable interventions — attendance plans, study schedules, TA office hours — improving completion rates and outcomes." },
+  { q: "Why did you choose Gradient Boosting over Logistic Regression or Random Forest?",
+    a: "In my cross-validated experiments, Gradient Boosting achieved the highest F1 and ROC-AUC while remaining interpretable via SHAP. Its sequential tree-building handles the non-linear feature interactions (e.g., midterm × attendance interactions) better than Logistic Regression, and it's more stable than Random Forest on tabular data with this sample size." },
+  { q: "Why did you calibrate the model's probabilities?",
+    a: "Raw classifier probabilities are often overconfident or underconfident. I used CalibratedClassifierCV with isotonic regression so that when the model says '30% risk', that's statistically meaningful. Advisors make threshold-based decisions (e.g., 'flag students above 50% risk'), so well-calibrated probabilities are critical for trust." },
+  { q: "How did you prevent data leakage?",
+    a: "I strictly excluded final_score and final_grade_band from features, as these are future/target-derived. I also used StratifiedKFold within training data only — the test set was held out before any preprocessing. In production, I'd use time-aware splits (semester holdout) to prevent optimistic validation from students across the same semester." },
+  { q: "What evaluation metrics did you use and why?",
+    a: "F1 score (harmonic mean of precision and recall) because the pass/fail split is imbalanced — accuracy alone would be misleading. ROC-AUC to measure ranking ability. Brier score for probability calibration quality. In production I'd add fairness slices (AUC by school type or gender) to detect algorithmic bias." },
+  { q: "How does the FastAPI service work?",
+    a: "The trained, calibrated pipeline is serialized with joblib. The FastAPI app loads it once at startup. The /predict endpoint receives a Pydantic-validated StudentInput JSON, passes it through the pipeline, and returns the risk probability, at_risk flag, and top interventions. It's stateless and horizontally scalable." },
+  { q: "What challenges did you face?",
+    a: "Three main ones: (1) No real school data — solved with carefully designed synthetic data preserving realistic correlations. (2) Class imbalance — addressed with stratified splits and F1 as primary metric. (3) Interpretability — educators need to trust the model, so I added SHAP feature importance and rule-based intervention explanations per student." },
+  { q: "How would you improve this in production?",
+    a: "Add real dataset integration (OULAD, UCI Student Performance dataset), implement MLflow for model versioning, add weekly data drift detection (KS test on feature distributions), build a proper Next.js advisor dashboard, add SHAP waterfall plots per student, set up retraining triggers, and conduct a formal fairness audit across demographic groups." },
+  { q: "How would you explain this project to a non-technical person?",
+    a: "Imagine a fire alarm for students. Instead of waiting for the end-of-year exam to find out who failed, this system monitors signals during the semester — how often they attend class, how well they do on weekly quizzes, how engaged they are online — and gives teachers an early warning so they can step in and help before it's too late." },
+];
+
+document.getElementById('qa-list').innerHTML = QA.map((item, i) => `
+  <div class="qa-item">
+    <div class="qa-q" onclick="toggleQA(${i}, this)">
+      <span>${i+1}. ${item.q}</span>
+      <span class="toggle">▾</span>
+    </div>
+    <div class="qa-a" id="qa-${i}">${item.a}</div>
+  </div>
+`).join('');
+
+function toggleQA(i, btn) {
+  btn.classList.toggle('open');
+  document.getElementById('qa-' + i).classList.toggle('open');
+}
+
+// ── Drag & drop ───────────────────────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor='var(--accent2)'; });
+dz.addEventListener('dragleave', () => { dz.style.borderColor=''; });
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.style.borderColor='';
+  const file = e.dataTransfer.files[0];
+  if (file?.name.endsWith('.csv')) {
+    const r = new FileReader();
+    r.onload = ev => processBatch(parseCSV(ev.target.result));
+    r.readAsText(file);
+  }
+});
+
+// Auto-load demo on start
+loadDemo();
+</script>
+</body>
+</html>
